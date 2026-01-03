@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test API Direct - Lab Creation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #41a5a0;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #41a5a0;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #368a85;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Test API Direct - Création Lab</h1>
+        <p>Ce test permet de vérifier directement si le backend Flask répond correctement.</p>
+        
+        <form id="testForm">
+            <div class="form-group">
+                <label for="name">Nom du laboratoire *</label>
+                <input type="text" id="name" name="name" value="Test Lab Direct" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="code">Code unique *</label>
+                <input type="text" id="code" name="code" value="TESTDIRECT" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="day">Jour de maintenance *</label>
+                <input type="text" id="day" name="day" value="Lundi" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="date">Date de référence *</label>
+                <input type="date" id="date" name="date" required>
+            </div>
+            
+            <button type="submit" id="submitBtn">🚀 Tester la Création</button>
+        </form>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        // Définir la date d'aujourd'hui par défaut
+        document.getElementById('date').valueAsDate = new Date();
+
+        const form = document.getElementById('testForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const resultDiv = document.getElementById('result');
+
+        const API_URL = 'http://localhost:5000';
+
+        function showResult(message, type = 'info') {
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = message;
+        }
+
+        async function testConnection() {
+            try {
+                showResult('🔄 Test de connexion au backend...', 'info');
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                return { success: true, data };
+            } catch (error) {
+                return { success: false, error: error.message };
+            }
+        }
+
+        async function createLab(labData) {
+            try {
+                showResult('📤 Envoi de la requête POST /labs...\n' + JSON.stringify(labData, null, 2), 'info');
+                
+                const response = await fetch(`${API_URL}/labs`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'User-ID': '1'
+                    },
+                    body: JSON.stringify(labData)
+                });
+
+                const responseData = await response.json();
+                
+                if (response.ok) {
+                    return { 
+                        success: true, 
+                        status: response.status,
+                        data: responseData 
+                    };
+                } else {
+                    return { 
+                        success: false, 
+                        status: response.status,
+                        error: responseData.error || responseData.message || 'Erreur inconnue'
+                    };
+                }
+            } catch (error) {
+                return { 
+                    success: false, 
+                    error: error.message 
+                };
+            }
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ Envoi en cours...';
+            
+            // Test de connexion d'abord
+            const connectionTest = await testConnection();
+            
+            if (!connectionTest.success) {
+                showResult(
+                    '❌ ERREUR DE CONNEXION\n\n' +
+                    `Impossible de se connecter au backend.\n` +
+                    `URL: ${API_URL}\n\n` +
+                    `Erreur: ${connectionTest.error}\n\n` +
+                    `Vérifiez que:\n` +
+                    `• Flask est démarré (python app.py)\n` +
+                    `• Flask tourne sur le port 5000\n` +
+                    `• CORS est configuré correctement`,
+                    'error'
+                );
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 Tester la Création';
+                return;
+            }
+            
+            showResult('✅ Connexion réussie!\n' + JSON.stringify(connectionTest.data, null, 2), 'success');
+            
+            // Attendre un peu pour voir le message
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            // Récupérer les données du formulaire
+            const formData = {
+                name: document.getElementById('name').value.trim(),
+                code: document.getElementById('code').value.trim().toUpperCase(),
+                day: document.getElementById('day').value.trim(),
+                date: document.getElementById('date').value
+            };
+            
+            // Créer le lab
+            const result = await createLab(formData);
+            
+            if (result.success) {
+                showResult(
+                    '✅ SUCCÈS!\n\n' +
+                    `Status: ${result.status}\n` +
+                    `Lab créé:\n` +
+                    JSON.stringify(result.data, null, 2) +
+                    `\n\n✅ Le backend fonctionne correctement!`,
+                    'success'
+                );
+            } else {
+                showResult(
+                    '❌ ERREUR\n\n' +
+                    `Status: ${result.status || 'N/A'}\n` +
+                    `Erreur: ${result.error}\n\n` +
+                    `Vérifiez les logs Flask pour plus de détails.`,
+                    'error'
+                );
+            }
+            
+            submitBtn.disabled = false;
+            submitBtn.textContent = '🚀 Tester la Création';
+        });
+
+        // Test automatique au chargement
+        window.addEventListener('load', async () => {
+            const test = await testConnection();
+            if (test.success) {
+                showResult('✅ Backend accessible!\n' + JSON.stringify(test.data, null, 2), 'success');
+            } else {
+                showResult('⚠️ Backend non accessible. Vérifiez que Flask est démarré.', 'error');
+            }
+        });
+    </script>
+</body>
+</html>
